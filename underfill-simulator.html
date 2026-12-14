@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>언더필 공정 시뮬레이터 v2.0.0</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f1420;--card:#1a2236;--card2:#222d47;--line:#2e3b5c;--txt:#e8ecf4;--dim:#9aa5c0;--acc:#ffb020;--grn:#2ee6a8;--red:#ff5d6c;--blu:#4da3ff;--yel:#ffd23e}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,'Malgun Gothic','맑은 고딕',sans-serif;font-size:15px;line-height:1.65;padding-bottom:90px}
+.hdr{background:linear-gradient(135deg,#1c2540,#0f1420);border-bottom:2px solid var(--acc);padding:14px 16px;position:sticky;top:0;z-index:50}
+.hdr h1{font-size:19px;font-weight:800}.hdr h1 .t{color:var(--acc)}
+.hdr .sub{font-size:12px;color:var(--dim);margin-top:2px}
+.tabs{position:sticky;top:64px;z-index:49;display:flex;background:#141b2e;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1 0 auto;background:none;border:none;color:var(--dim);font-size:13px;font-weight:700;padding:13px 10px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--acc);border-bottom-color:var(--acc)}
+.page{display:none;padding:14px 14px 20px;max-width:760px;margin:0 auto}
+.page.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;color:var(--acc);margin-bottom:8px}
+.card h3{font-size:14px;color:var(--blu);margin:10px 0 6px}
+.card p{font-size:14px;color:var(--txt);margin-bottom:6px}
+.card .dim{color:var(--dim);font-size:13px}
+table.cmp{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp th{background:var(--card2);color:var(--acc)}
+.hl{background:#2a2410;border-left:3px solid var(--acc);padding:8px 10px;border-radius:0 8px 8px 0;margin:8px 0;font-size:13.5px}
+.formula{background:#101828;border:1px dashed var(--blu);border-radius:8px;padding:10px;text-align:center;font-family:monospace;font-size:15px;color:var(--grn);margin:10px 0}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-bottom:4px}
+.ctl label b{color:var(--acc)}
+.ctl input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.btnrow{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+button.act{background:var(--acc);color:#111;border:none;border-radius:8px;padding:10px 16px;font-weight:800;font-size:14px;cursor:pointer}
+button.act2{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:700;font-size:13px;cursor:pointer}
+button.act2.on{background:var(--acc);color:#111;border-color:var(--acc)}
+canvas.sim{width:100%;border-radius:10px;background:#0b101c;border:1px solid var(--line);display:block}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dotted var(--line)}
+.kv:last-child{border:none}
+.kv .k{color:var(--dim)}.kv .v{color:var(--txt);font-weight:700;font-variant-numeric:tabular-nums}
+.kv .v.good{color:var(--grn)}.kv .v.bad{color:var(--red)}
+.defbtn{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:12px;margin-bottom:8px;font-size:14px;font-weight:700;cursor:pointer}
+.defbtn.on{border-color:var(--red);background:#2c1a22}
+.q{margin-bottom:14px}.q .qq{font-weight:800;margin-bottom:8px;font-size:14.5px}
+.q .opt{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:10px;margin-bottom:6px;font-size:13.5px;cursor:pointer}
+.q .opt.ok{border-color:var(--grn);background:#123326}
+.q .opt.ng{border-color:var(--red);background:#33121a}
+.q .exp{font-size:13px;color:var(--dim);margin-top:6px;display:none}
+.rn{font-size:12.5px;color:var(--dim)}
+.rn li{margin-bottom:4px;list-style:none}
+.warn{background:#2c1a10;border:1px solid #7a4a1a;border-radius:8px;padding:10px;font-size:13px;color:#ffcf99;margin:8px 0}
+svg.diag{width:100%;height:auto;display:block;background:#0b101c;border-radius:10px;border:1px solid var(--line)}
+.legend{font-size:12px;color:var(--dim);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:baseline}
+@media(min-width:700px){body{font-size:15.5px}.page{padding:18px}}
+</style>
+</head>
+<body>
+<div class="hdr">
+<h1>언더필 공정 시뮬레이터</h1>
+<div class="sub">Underfill Process Simulator v2.0.0 · 신입 설비엔지니어 교육용</div>
+</div>
+<div class="tabs" id="tabs">
+<button class="on" data-p="p1">📖 이론</button>
+<button data-p="p2">🔧 펌프원리</button>
+<button data-p="p3">💧 Flow시뮬</button>
+<button data-p="p4">⚠️ 불량시뮬</button>
+<button data-p="p5">📝 퀴즈</button>
+</div>
+
+<!-- ============ TAB 1 : 이론 ============ -->
+<div class="page on" id="p1">
+<div class="card">
+<h2>📖 모세관작용 (Capillary Action)</h2>
+<p>좁은 간극에서 액체가 <b>표면장력</b>에 의해 중력과 무관하게 스며드는 현상. 언더필은 칩-기판 사이 수십 μm 간극을 이 힘만으로 채운다.</p>
+<div class="hl">💡 핵심: 간극이 좁을수록 모세관압은 세지지만, 유동 저항도 커진다. 최적 갭 설계가 중요.</div>
+</div>
+<div class="card">
+<h2>⚖️ 부착력 vs 응집력</h2>
+<table class="cmp">
+<tr><th>구분</th><th>부착력 (Adhesion)</th><th>응집력 (Cohesion)</th></tr>
+<tr><td><b>정의</b></td><td>액체 분자 ↔ 고체 표면 사이의 인력</td><td>액체 분자 ↔ 액체 분자 사이의 인력</td></tr>
+<tr><td><b>작용</b></td><td>액체를 표면에 <b>퍼지게</b> 함 (젖음)</td><td>액체를 <b>뭉치게</b> 함 (방울 유지)</td></tr>
+<tr><td><b>언더필에서</b></td><td>부착력 &gt; 응집력 → 칩/기판에 잘 퍼져 빠른 유동</td><td>응집력 &gt; 부착력 → 방울로 뭉쳐 유동 안 됨</td></tr>
+</table>
+<svg class="diag" viewBox="0 0 400 190">
+<rect x="0" y="0" width="400" height="190" fill="#0b101c"/>
+<text x="100" y="22" fill="#ffb020" font-size="14" text-anchor="middle" font-weight="bold">부착력 우세 (젖음 O)</text>
+<text x="300" y="22" fill="#ffb020" font-size="14" text-anchor="middle" font-weight="bold">응집력 우세 (젖음 X)</text>
+<line x1="30" y1="150" x2="170" y2="150" stroke="#4da3ff" stroke-width="3"/>
+<path d="M40,150 Q100,60 160,150 Z" fill="#2ee6a8" opacity="0.55"/>
+<text x="100" y="175" fill="#9aa5c0" font-size="11" text-anchor="middle">낮은 컨택앵글 → 퍼짐</text>
+<line x1="230" y1="150" x2="370" y2="150" stroke="#4da3ff" stroke-width="3"/>
+<circle cx="300" cy="115" r="34" fill="#2ee6a8" opacity="0.55"/>
+<text x="300" y="175" fill="#9aa5c0" font-size="11" text-anchor="middle">높은 컨택앵글 → 방울</text>
+<text x="200" y="45" fill="#ff5d6c" font-size="12" text-anchor="middle">← 부착력↑</text>
+<text x="200" y="100" fill="#4da3ff" font-size="12" text-anchor="middle">응집력↑ →</text>
+</svg>
+</div>
+<div class="card">
+<h2>📐 컨택앵글 (Contact Angle, θ)</h2>
+<p>액체 방울이 고체 표면과 이루는 각도. 젖음성의 척도다.</p>
+<table class="cmp">
+<tr><th>컨택앵글</th><th>젖음성</th><th>cosθ</th><th>유동</th></tr>
+<tr><td>θ &lt; 30° (Low)</td><td style="color:#2ee6a8">우수</td><td>0.87~1.0</td><td style="color:#2ee6a8">빠름 ✅</td></tr>
+<tr><td>30° ~ 60°</td><td>보통</td><td>0.5~0.87</td><td>보통</td></tr>
+<tr><td>θ &gt; 60° (High)</td><td style="color:#ff5d6c">불량</td><td>0~0.5</td><td style="color:#ff5d6c">느림/정지 ⚠️</td></tr>
+</table>
+<div class="formula">t = 3μL² / (h·γ·cosθ)</div>
+<p class="dim">t: 유동시간(s) · μ: 점도(Pa·s) · L: 유동거리(m) · h: 갭(m) · γ: 표면장력(N/m) · θ: 컨택앵글</p>
+<div class="hl">💡 외우기: <b>"엘제곱엔 점도곱, 갭과 코사인으로 나누기"</b> — L이 2배면 시간은 4배! 대형 다이가 느린 이유.</div>
+</div>
+</div>
+
+<!-- ============ TAB 2 : 펌프 원리 ============ -->
+<div class="page" id="p2">
+<div class="card">
+<h2>🔧 피에조 펌프 (Piezo Jet Valve)</h2>
+<p>적층 피에조 세라믹에 전압을 인가하면 신축 변형 → 태핏/실링볼 상하 운동 → <b>비접촉</b>으로 액적을 젯팅. 아래는 부품이 실제로 움직이는 시간 기반 애니메이션이다.</p>
+<canvas class="sim" id="cvPiezoV2"></canvas>
+<div class="kv"><span class="k">현재 단계</span><span class="v" id="pzStepV2">대기</span></div>
+<p class="dim" id="pzDescV2" style="margin-top:4px">실링볼 착좌 · 전압 OFF · 노즐 밀봉</p>
+</div>
+
+<div class="card">
+<h2>🔨 임팩트 펌프 (Impact / Mechanical Pump)</h2>
+<p>기계적 타격(해머·플런저)으로 유체실의 액체를 순간 압축 → 압력으로 노즐 밖 토출. 타격 모션 중심의 간이 애니메이션이다.</p>
+<canvas class="sim" id="cvImpactV2"></canvas>
+<div class="kv"><span class="k">현재 단계</span><span class="v" id="imStepV2">대기</span></div>
+<p class="dim" id="imDescV2" style="margin-top:4px">해머 상단 대기 · 유체실 충진</p>
+</div>
+
+<div class="card">
+<h2>📊 피에조 vs 임팩트 비교</h2>
+<table class="cmp">
+<tr><th>항목</th><th>피에조 펌프</th><th>임팩트 펌프</th></tr>
+<tr><td><b>구동 방식</b></td><td>피에조 소자 전압 신축 (전기→기계)</td><td>해머/플런저 기계 타격</td></tr>
+<tr><td><b>토출 정밀도</b></td><td style="color:#2ee6a8">매우 높음 (0.5nL 단위)</td><td>중간 (타격력 편차 존재)</td></tr>
+<tr><td><b>주파수</b></td><td>500~1500 Hz (고속)</td><td>수십~수백 Hz</td></tr>
+<tr><td><b>점도 대응</b></td><td>stroke 자동추적으로 안정</td><td>고점도에서 타격력 부족 가능</td></tr>
+<tr><td><b>비접촉</b></td><td style="color:#2ee6a8">O (젯팅)</td><td>△ (노즐 근접 필요시도)</td></tr>
+<tr><td><b>장점</b></td><td>정밀·고속·재현성</td><td>구조 단순·저비용·고점도 가능</td></tr>
+<tr><td><b>단점</b></td><td>고가·셋업 복잡·마모품 관리</td><td>정밀도 낮음·소음·진동</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>🎚️ 로드 스트로크 ↔ 액적 크기 시뮬레이션</h2>
+<p>스트로크(로드 상하 이동거리)가 커질수록 1사이클당 밀어내는 유체 체적이 증가 → 액적이 커진다.</p>
+<div class="formula">액적 체적 ≈ 노즐 단면적 × 스트로크</div>
+<div class="ctl">
+<label>스트로크 <b id="vStroke">50 μm</b></label>
+<input type="range" id="rStroke" min="10" max="100" value="50" step="5">
+</div>
+<div class="ctl">
+<label>노즐 직경 <b id="vNozD">200 μm</b></label>
+<input type="range" id="rNozD" min="50" max="200" value="100" step="10">
+</div>
+<canvas class="sim" id="cvDrop" width="700" height="300"></canvas>
+<div class="kv"><span class="k">노즐 단면적</span><span class="v" id="oNozA">-</span></div>
+<div class="kv"><span class="k">예상 액적 체적</span><span class="v good" id="oDropV">-</span></div>
+<div class="kv"><span class="k">예상 액적 직경</span><span class="v" id="oDropD">-</span></div>
+<div class="ctl">
+<label>토출 주파수 <b id="vFreq">120 Hz</b></label>
+<input type="range" id="rFreq" min="1" max="600" value="120" step="1">
+</div>
+<h3>📈 누적 토출량 곡선 (주파수 × 액적체적 × 시간)</h3>
+<canvas class="sim" id="cvCum" width="700" height="240"></canvas>
+<div class="kv"><span class="k">60초 누적 토출량</span><span class="v good" id="oCum">-</span></div>
+<p class="dim">TD-PUMP 실스펙: 노즐 50~200μm · 최대 600Hz · 노즐히팅 최대 80°C</p>
+<p class="dim" style="margin-top:8px">※ 단순화 모델. 실제는 유체 점도·표면장력·펄스 파형의 영향을 받음. 스트로크·노즐 변경은 위 피에조 애니메이션에도 실시간 반영된다.</p>
+</div>
+</div>
+
+<!-- ============ TAB 3 : Flow 시뮬레이터 ============ -->
+<div class="page" id="p3">
+<div class="card">
+<h2>💧 모세관 Flow 시뮬레이터</h2>
+<p>파라미터를 바꿔서 칩-기판 간극으로 언더필이 스며드는 속도가 어떻게 달라지는지 확인해봐.</p>
+<div class="ctl">
+<label>컨택앵글 θ <b id="vAng">30°</b></label>
+<input type="range" id="rAng" min="10" max="85" value="30" step="5">
+</div>
+<div class="ctl">
+<label>용액 온도 <b id="vTmp">70°C</b></label>
+<input type="range" id="rTmp" min="25" max="80" value="70" step="5">
+</div>
+<div class="ctl">
+<label>Nozzle 사이즈 <b id="vNoz">200 μm</b></label>
+<input type="range" id="rNoz" min="50" max="200" value="100" step="10">
+</div>
+<div class="ctl">
+<label>갭 높이 (h) <b id="vGap">50 μm</b></label>
+<input type="range" id="rGap" min="25" max="100" value="50" step="5">
+</div>
+<div class="btnrow">
+<button class="act" id="btnFlow">▶ 유동 시작</button>
+<button class="act2" id="btnFlowReset">↺ 리셋</button>
+</div>
+<canvas class="sim" id="cvFlow" width="700" height="360"></canvas>
+<h3>📈 유동 전선 위치 그래프</h3>
+<div class="formula">x(t) = √[(γ·h·cosθ / 3μ)·t]</div>
+<canvas class="sim" id="cvFlowGraph" width="700" height="240"></canvas>
+<p class="dim">점도는 Arrhenius 식 μ(T)=μ₀·exp[(Ea/R)(1/T−1/T₀)] 으로 온도 반영 (Ea=50kJ/mol, 25°C 기준 3.4Pa·s). 곡선 위 ●는 현재 애니메이션의 유동 전선 위치.</p>
+<div class="kv"><span class="k">점도 μ (온도 반영)</span><span class="v" id="oMu">-</span></div>
+<div class="kv"><span class="k">cosθ</span><span class="v" id="oCos">-</span></div>
+<div class="kv"><span class="k">예상 유동 시간 t</span><span class="v good" id="oTime">-</span></div>
+<div class="kv"><span class="k">Nozzle 유량 (상대값)</span><span class="v" id="oRate">-</span></div>
+<div class="kv"><span class="k">유동 상태</span><span class="v" id="oStat">대기 중</span></div>
+<div class="hl">💡 온도↑ → 점도↓(Arrhenius) → 유동↑. 노즐↑ → 유량↑. 컨택앵글↓ → cosθ↑ → 유동↑. 갭↑ → 유동↑ (단, 너무 크면 모세관력 약화).</div>
+</div>
+</div>
+
+<!-- ============ TAB 4 : 불량 시뮬레이터 ============ -->
+<div class="page" id="p4">
+<div class="card">
+<h2>⚠️ 불량 시뮬레이터 (5종)</h2>
+<p class="dim">불량을 선택하면 단면 시각화 + 원인 + 대책이 표시됩니다.</p>
+<button class="defbtn on" data-d="0">① Ball Land 침범</button>
+<button class="defbtn" data-d="1">② Underfill Overflow</button>
+<button class="defbtn" data-d="2">③ Underfill Drip</button>
+<button class="defbtn" data-d="3">④ Underfill Void</button>
+<button class="defbtn" data-d="4">⑤ White Bump Crack</button>
+</div>
+<div class="card">
+<h2 id="dTitle">① Ball Land 침범</h2>
+<canvas class="sim" id="cvDef" width="700" height="340"></canvas>
+<div class="btnrow"><button class="act" id="btnDefPlay">▶ 불량 재현</button><button class="act2" id="btnDefStep" style="display:none">⏭ 단계별 재생</button></div>
+<div class="kv" id="dStepRow" style="display:none"><span class="k">단계</span><span class="v" id="dStepLbl">-</span></div>
+<p class="dim" id="dStepDesc" style="display:none"></p>
+<div class="legend" id="dStepDots" style="display:none"></div>
+<h3>🔍 발생 원인</h3>
+<p id="dCause" style="font-size:13.5px"></p>
+<h3>🛠️ 대책</h3>
+<p id="dFix" style="font-size:13.5px"></p>
+</div>
+</div>
+
+<!-- ============ TAB 5 : 퀴즈 ============ -->
+<div class="page" id="p5">
+<div class="card">
+<h2>📝 이해도 체크 퀴즈</h2>
+<p class="dim">각 탭 내용을 확인하는 8문제. 클릭하면 정답/해설 표시.</p>
+<div class="kv"><span class="k">점수</span><span class="v" id="qScore">0 / 8</span></div>
+</div>
+<div id="qWrap"></div>
+<div class="card">
+<h2>📋 릴리즈 노트</h2>
+<ul class="rn">
+<li><b>v2.0.0</b> (2026-10-17) — 피에조/임팩트 펌프 실제 동작 애니메이션 모듈 탑재 (재생·속도 0.25~2x·스텝·스트로크 10~100μm 제어, 액적 체적·사이클 주파수 표시). Flow 시뮬: Arrhenius 점도 모델(Ea=50kJ/mol, 25°C 기준 3.4Pa·s) + 유동 전선 x(t) 그래프. 로드-액적: 누적 토출량 곡선(주파수×체적×시간, TD-PUMP 최대 600Hz) + 애니메이션 실시간 동기화. 불량 시뮬: Void/Overflow/Drip 단계별 재생.</li>
+<li><b>v1.1.0</b> (2026-10-17) — TD-PUMP R14 실스펙 반영: 노즐 50~200μm, 온도 Max 80°C, 주파수 Max 600Hz 명시.</li><li><b>v1.0.1</b> (2026-10-17) — 회사 교육용으로 개인 브랜딩 제거.</li><li><b>v1.0.0</b> (2026-10-17) — 최초 릴리즈. 탭 5개 (이론/펌프원리/Flow시뮬/불량시뮬/퀴즈). 피에조 vs 임팩트 펌프 비교, 로드-액적 크기 시뮬레이션 포함.</li>
+</ul>
+</div>
+</div>
+
+<script>
+/* ===== 피에조/임팩트 펌프 애니메이션 모듈 (work/piezo_anim.js 인라인) ===== */
+'use strict';
+/* =====================================================================
+ * 피에조 젯 밸브 / 임팩트 펌프 동작 애니메이션 모듈 v1.0.0
+ * 회사 교육용 (브랜딩 없음) · 다크 테마 · 외부 의존성 없음
+ *
+ * 사용법:
+ *   const a = createPiezoAnim(canvas, { onPhase(idx,name,desc), nozzleD, stroke });
+ *   a.play() / a.pause() / a.toggle() / a.setSpeed(x)
+ *   a.gotoPhase(i) / a.setStroke(um) / a.setNozzleD(um) / a.destroy()
+ *
+ *   const b = createImpactAnim(canvas, { onPhase(idx,name,desc) });
+ *   (동일 컨트롤러 인터페이스, setStroke/setNozzleD 제외)
+ * ===================================================================== */
+(function (global) {
+'use strict';
+
+var DPR_CAP = 2;
+
+function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+function easeInQuad(x) { return x * x; }
+function easeInOut(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+
+/* 캔버스를 논리 좌표계(LW x LH)에 맞춤 (DPR 대응) */
+function fitCanvas(cv, LW, LH) {
+  var dpr = Math.min(DPR_CAP, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  var w = cv.clientWidth || LW;
+  var h = Math.round(w * LH / LW);
+  cv.width = Math.max(1, Math.round(w * dpr));
+  cv.height = Math.max(1, Math.round(h * dpr));
+  cv.style.height = h + 'px';
+  var c = cv.getContext('2d');
+  c.setTransform(dpr * w / LW, 0, 0, dpr * h / LH, 0, 0);
+  return c;
+}
+
+/* ---------- 공용 컨트롤 UI ---------- */
+function mkBtn(label) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.style.cssText = 'background:#222d47;color:#e8ecf4;border:1px solid #2e3b5c;border-radius:8px;' +
+    'padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap;';
+  b.addEventListener('mouseenter', function () { if (!b._on) b.style.background = '#2a3654'; });
+  b.addEventListener('mouseleave', function () { if (!b._on) b.style.background = '#222d47'; });
+  return b;
+}
+function setBtnOn(b, on) {
+  b._on = !!on;
+  b.style.background = on ? '#ffb020' : '#222d47';
+  b.style.color = on ? '#111111' : '#e8ecf4';
+  b.style.borderColor = on ? '#ffb020' : '#2e3b5c';
+}
+
+/* cfg: { steps:[labels], onStep(i), speeds:[..], onSpeed(x),
+          slider:{label,min,max,step,value,unit,oninput} | null,
+          readout: function()->html } */
+function buildPanel(cfg) {
+  var root = document.createElement('div');
+  root.style.cssText = 'margin-top:10px;background:#141b2e;border:1px solid #2e3b5c;border-radius:10px;' +
+    'padding:10px 12px;font-family:inherit;';
+
+  var row1 = document.createElement('div');
+  row1.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;';
+  var playBtn = mkBtn('\u25B6 \uC7AC\uC0DD');
+  playBtn.addEventListener('click', function () { cfg.onToggle(); });
+  row1.appendChild(playBtn);
+
+  var sep1 = document.createElement('span');
+  sep1.style.cssText = 'color:#3a4666;font-size:13px;';
+  sep1.textContent = '\u25B8 \uB2E8\uACC4';
+  row1.appendChild(sep1);
+  var stepBtns = cfg.steps.map(function (s, i) {
+    var b = mkBtn(s);
+    b.addEventListener('click', function () { cfg.onStep(i); });
+    row1.appendChild(b);
+    return b;
+  });
+
+  var sep2 = document.createElement('span');
+  sep2.style.cssText = 'color:#3a4666;font-size:13px;margin-left:4px;';
+  sep2.textContent = '\u25B8 \uC18D\uB3C4';
+  row1.appendChild(sep2);
+  var speedBtns = cfg.speeds.map(function (s) {
+    var b = mkBtn(s + 'x');
+    b.addEventListener('click', function () { cfg.onSpeed(s); });
+    row1.appendChild(b);
+    return b;
+  });
+  root.appendChild(row1);
+
+  var sliderInput = null, sliderVal = null;
+  if (cfg.slider) {
+    var srow = document.createElement('div');
+    srow.style.cssText = 'margin:2px 0 8px;';
+    var lab = document.createElement('label');
+    lab.style.cssText = 'display:flex;justify-content:space-between;font-size:13px;color:#9aa5c0;margin-bottom:2px;';
+    var lspan = document.createElement('span');
+    lspan.textContent = cfg.slider.label;
+    sliderVal = document.createElement('b');
+    sliderVal.style.color = '#ffb020';
+    lab.appendChild(lspan); lab.appendChild(sliderVal);
+    sliderInput = document.createElement('input');
+    sliderInput.type = 'range';
+    sliderInput.min = cfg.slider.min; sliderInput.max = cfg.slider.max;
+    sliderInput.step = cfg.slider.step; sliderInput.value = cfg.slider.value;
+    sliderInput.style.cssText = 'width:100%;accent-color:#ffb020;height:28px;cursor:pointer;';
+    sliderInput.addEventListener('input', function () { cfg.slider.oninput(+sliderInput.value); });
+    srow.appendChild(lab); srow.appendChild(sliderInput);
+    root.appendChild(srow);
+  }
+
+  var ro = document.createElement('div');
+  ro.style.cssText = 'font-size:13px;color:#e8ecf4;border-top:1px dotted #2e3b5c;padding-top:8px;line-height:1.7;';
+  root.appendChild(ro);
+
+  function refreshReadout() { ro.innerHTML = cfg.readout(); }
+  refreshReadout();
+
+  return {
+    root: root,
+    setPlaying: function (p) { playBtn.innerHTML = p ? '\u23F8 \uC77C\uC2DC\uC815\uC9C0' : '\u25B6 \uC7AC\uC0DD'; },
+    setSpeed: function (x) { speedBtns.forEach(function (b, i) { setBtnOn(b, cfg.speeds[i] === x); }); },
+    setSlider: function (v, unit) {
+      if (!sliderInput) return;
+      sliderInput.value = v;
+      sliderVal.textContent = v + ' ' + unit;
+    },
+    refreshReadout: refreshReadout,
+    destroy: function () { if (root.parentNode) root.parentNode.removeChild(root); }
+  };
+}
+
+function phasePills(c, phases, active, W, y) {
+  var n = phases.length, gap = 8, bw = (W - 28 - gap * (n - 1)) / n;
+  c.font = '12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (var i = 0; i < n; i++) {
+    var x = 14 + i * (bw + gap);
+    c.fillStyle = i === active ? '#ffb020' : '#1a2236';
+    c.strokeStyle = i === active ? '#ffb020' : '#2e3b5c';
+    c.lineWidth = 1;
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, bw, 22, 6); else c.rect(x, y, bw, 22);
+    c.fill(); c.stroke();
+    c.fillStyle = i === active ? '#111111' : '#9aa5c0';
+    c.fillText((i + 1) + '. ' + phases[i].short, x + bw / 2, y + 12);
+  }
+  c.textBaseline = 'alphabetic';
+}
+
+/* =====================================================================
+ * 피에조 젯 밸브 애니메이션
+ * ===================================================================== */
+var PZ_PHASES = [
+  { short: '대기',  name: '대기',        desc: '실링볼 착좌 · 전압 OFF · 노즐 밀봉' },
+  { short: '상승',  name: '상승 (Open)', desc: '전압 ON → 스택 신장 → 태핏 상승 → 유체 유입' },
+  { short: '젯팅',  name: '젯팅 (Close)', desc: '전압 OFF → 스프링 급하강 → 시트 타격 → 액적 토출' },
+  { short: '복귀',  name: '복귀',        desc: '볼 재착좌 · 짧은 정지 후 다음 사이클' }
+];
+var PZ_DUR = [0.6, 0.5, 0.6, 0.4];           // 초 (1x 기준)
+var PZ_STRIKE = 0.25;                        // Phase2 내 타격 시점(비율)
+var PZ_LW = 700, PZ_LH = 460;
+
+function createPiezoAnim(canvas, opts) {
+  opts = opts || {};
+  var onPhase = typeof opts.onPhase === 'function' ? opts.onPhase : function () {};
+  var S = {
+    phase: 0, pt: 0, speed: 1, playing: false, raf: 0, last: 0,
+    stroke: clamp(+opts.stroke || 50, 10, 100),       // μm
+    nozzleD: clamp(+opts.nozzleD || 100, 50, 200),    // μm
+    time: 0
+  };
+
+  /* 유체 파티클 (20개: 좌/우 챔버 각 10) */
+  var parts = [];
+  for (var i = 0; i < 20; i++) {
+    var left = i < 10;
+    parts.push({
+      sx: left ? 140 + Math.random() * 140 : 420 + Math.random() * 140,
+      sy: 220 + Math.random() * 100,
+      tx: 350 + (Math.random() * 12 - 6),
+      ty: 288 + Math.random() * 8,
+      ph: Math.random() * 6.28
+    });
+  }
+
+  function strokePx() { return S.stroke * 0.28; }            // 100μm → 28px
+  function dropVolNL() { return (Math.PI * Math.pow(S.nozzleD / 2, 2) * S.stroke) / 1e6; }
+  function dropR() { return 5 + Math.cbrt(Math.max(dropVolNL(), 0.001)) * 8; }
+  function cycleHz() { return S.speed / (PZ_DUR[0] + PZ_DUR[1] + PZ_DUR[2] + PZ_DUR[3]); }
+
+  /* ---- 그리기 ---- */
+  function draw() {
+    var c = fitCanvas(canvas, PZ_LW, PZ_LH);
+    var W = PZ_LW, H = PZ_LH;
+    var cx = 350;
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = '#0b101c'; c.fillRect(0, 0, W, H);
+
+    var ph = S.phase, q = clamp(S.pt / PZ_DUR[ph], 0, 1);
+    var voltOn = (ph === 1);
+    var ext = ph === 1 ? easeOutCubic(q) : 0;                 // 스택 신장 0..1
+    var spx = strokePx();
+    var lift;                                                 // 볼 상승량(px)
+    if (ph === 0 || ph === 3) lift = 0;
+    else if (ph === 1) lift = spx * easeOutCubic(q);
+    else lift = q < PZ_STRIKE ? spx * (1 - easeInQuad(q / PZ_STRIKE)) : 0;
+
+    var seatBallY = 316, ballR = 15;
+    var ballY = seatBallY - lift;
+
+    /* 하우징 */
+    c.fillStyle = '#161d31';
+    c.fillRect(236, 20, 20, 380); c.fillRect(444, 20, 20, 380);
+    c.fillRect(236, 20, 228, 26);
+    c.fillStyle = '#2e3b5c';
+    c.fillRect(236, 20, 228, 3);
+
+    /* 피에조 스택 */
+    var stX = 302, stW = 96, stTop = 62, stH = 64;
+    var stBot = stTop + stH * (1 + 0.15 * ext);
+    if (voltOn) {
+      var g = c.createLinearGradient(stX, 0, stX + stW, 0);
+      g.addColorStop(0, '#ff9a1f'); g.addColorStop(0.5, '#ffc46b'); g.addColorStop(1, '#ff9a1f');
+      c.fillStyle = g;
+      c.shadowColor = '#ff9a1f'; c.shadowBlur = 18;
+    } else { c.fillStyle = '#5a6478'; c.shadowBlur = 0; }
+    c.fillRect(stX, stTop, stW, stBot - stTop);
+    c.shadowBlur = 0;
+    c.strokeStyle = voltOn ? '#7a4a10' : '#39415a'; c.lineWidth = 1;
+    for (var ly = stTop + 8; ly < stBot - 2; ly += 8) {       // 적층선 무늬
+      c.beginPath(); c.moveTo(stX + 4, ly); c.lineTo(stX + stW - 4, ly); c.stroke();
+    }
+    c.strokeStyle = '#2e3b5c'; c.lineWidth = 2;
+    c.strokeRect(stX, stTop, stW, stBot - stTop);
+    c.fillStyle = voltOn ? '#3a2408' : '#c7cfdf';
+    c.font = 'bold 12px sans-serif'; c.textAlign = 'center';
+    c.fillText('피에조 스택', cx, stTop + (stBot - stTop) / 2 + 4);
+
+    /* 전압 인디케이터 */
+    c.fillStyle = voltOn ? 'rgba(255,154,31,.16)' : '#141b2e';
+    c.strokeStyle = voltOn ? '#ffb020' : '#3a4666'; c.lineWidth = 1.5;
+    c.beginPath();
+    if (c.roundRect) c.roundRect(16, 26, 128, 42, 8); else c.rect(16, 26, 128, 42);
+    c.fill(); c.stroke();
+    if (voltOn) { c.shadowColor = '#ffb020'; c.shadowBlur = 12; }
+    c.fillStyle = voltOn ? '#ffb020' : '#5a6478';
+    c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
+    c.fillText(voltOn ? '⚡ 전압 ON' : '○ 전압 OFF', 80, 53);
+    c.shadowBlur = 0;
+
+    /* 태핏/로드 */
+    var rodTop = stBot - 8, rodBot = ballY - ballR + 2;
+    c.fillStyle = '#9aa5c0';
+    c.fillRect(cx - 9, rodTop, 18, rodBot - rodTop);
+    c.fillStyle = '#6b7690';
+    c.fillRect(cx - 9, rodTop, 5, rodBot - rodTop);
+    c.fillStyle = '#9aa5c0'; c.font = '11px sans-serif'; c.textAlign = 'left';
+    c.fillText('태핏/로드', cx + 16, (rodTop + rodBot) / 2);
+
+    /* 스프링 (로드 주변 코일) */
+    var plateY = 168;
+    c.fillStyle = '#2e3b5c'; c.fillRect(306, plateY, 88, 8);
+    var collarY = ballY - 88;
+    c.fillStyle = '#7a86a3'; c.fillRect(cx - 14, collarY, 28, 8);
+    var sprTop = plateY + 8, sprBot = collarY;
+    c.strokeStyle = ph === 2 ? '#ffd23e' : '#9aa5c0'; c.lineWidth = 2.5;
+    c.beginPath();
+    var coils = 6, first = true;
+    for (var ci = 0; ci <= coils * 2; ci++) {
+      var sy2 = sprTop + (sprBot - sprTop) * ci / (coils * 2);
+      var sx2 = cx + (ci % 2 === 0 ? -20 : 20);
+      if (first) { c.moveTo(cx - 20, sprTop); first = false; }
+      else c.lineTo(sx2, sy2);
+    }
+    c.stroke();
+    c.fillStyle = '#9aa5c0'; c.font = '11px sans-serif'; c.textAlign = 'right';
+    c.fillText('스프링', 300, (sprTop + sprBot) / 2 + 4);
+
+    /* 유체 챔버 (좌/우, 가압 언더필) */
+    var pulse = (ph === 0 || ph === 3) ? 0.05 * Math.sin(S.time * 4) : 0;
+    c.fillStyle = 'rgba(46,230,168,' + (0.26 + pulse).toFixed(3) + ')';
+    c.fillRect(120, 205, 180, 130);
+    c.fillRect(400, 205, 180, 130);
+    c.fillRect(316, 258, 68, 42);                              // 볼 상부 유로
+    c.strokeStyle = '#1a9e6e'; c.lineWidth = 1.5;
+    c.strokeRect(120, 205, 180, 130); c.strokeRect(400, 205, 180, 130);
+    c.fillStyle = '#7dffd4'; c.font = '11px sans-serif'; c.textAlign = 'center';
+    c.fillText('유체 챔버 (가압)', 210, 226);
+    c.fillText('유체 챔버 (가압)', 490, 226);
+
+    /* 유체 파티클 */
+    for (var pi = 0; pi < parts.length; pi++) {
+      var p = parts[pi], px, py, pa;
+      if (ph === 1) {
+        var pq = easeInOut(q);
+        px = lerp(p.sx, p.tx, pq) + Math.sin(pq * 6 + p.ph) * 4;
+        py = lerp(p.sy, p.ty, pq);
+        pa = pq > 0.92 ? 1 - (pq - 0.92) / 0.08 : 0.95;
+      } else {
+        px = p.sx + Math.sin(S.time * 1.3 + p.ph) * 3;
+        py = p.sy + Math.cos(S.time * 1.1 + p.ph * 2) * 3;
+        pa = 0.75;
+      }
+      c.fillStyle = 'rgba(125,255,212,' + pa.toFixed(2) + ')';
+      c.beginPath(); c.arc(px, py, 2.6, 0, 6.29); c.fill();
+    }
+    /* Phase1: 노즐 목으로 유체 유입 표시 */
+    if (ph === 1) {
+      c.fillStyle = 'rgba(46,230,168,' + (0.55 * easeInOut(q)).toFixed(2) + ')';
+      c.fillRect(341, 300, 18, 34);
+    }
+
+    /* 노즐 시트 + 오리피스 */
+    c.fillStyle = '#2e3b5c';
+    c.beginPath();
+    c.moveTo(318, 330); c.lineTo(382, 330); c.lineTo(366, 366); c.lineTo(334, 366);
+    c.closePath(); c.fill();
+    c.fillStyle = '#0b101c';                                   // 볼 시트 컵
+    c.beginPath(); c.arc(cx, 332, 16, 0.15 * Math.PI, 0.85 * Math.PI); c.fill();
+    c.fillStyle = '#05080f';
+    c.fillRect(341, 366, 18, 20);
+    c.strokeStyle = '#2e3b5c'; c.lineWidth = 2;
+    c.strokeRect(341, 366, 18, 20);
+    c.fillStyle = '#9aa5c0'; c.font = '11px sans-serif'; c.textAlign = 'left';
+    c.fillText('노즐 시트', 392, 348);
+    c.fillText('노즐 Ø' + S.nozzleD + 'μm', 392, 384);
+
+    /* 실링볼 */
+    var bg = c.createRadialGradient(cx - 5, ballY - 5, 2, cx, ballY, ballR);
+    bg.addColorStop(0, '#d7e4ff'); bg.addColorStop(1, '#4da3ff');
+    c.fillStyle = bg;
+    c.beginPath(); c.arc(cx, ballY, ballR, 0, 6.29); c.fill();
+    c.strokeStyle = '#2b6cb8'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(cx, ballY, ballR, 0, 6.29); c.stroke();
+    c.fillStyle = '#9aa5c0'; c.font = '11px sans-serif'; c.textAlign = 'left';
+    c.fillText('실링볼', cx + 22, ballY + 4);
+
+    /* Phase1: 스트로크 간격 표시 */
+    if (ph === 1 && lift > 3) {
+      var gy1 = ballY + ballR, gy2 = 331;
+      c.strokeStyle = '#ff5d6c'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(cx + 30, gy1); c.lineTo(cx + 30, gy2); c.stroke();
+      c.beginPath();
+      c.moveTo(cx + 26, gy1 + 5); c.lineTo(cx + 30, gy1); c.lineTo(cx + 34, gy1 + 5);
+      c.moveTo(cx + 26, gy2 - 5); c.lineTo(cx + 30, gy2); c.lineTo(cx + 34, gy2 - 5);
+      c.stroke();
+      c.fillStyle = '#ff5d6c'; c.font = 'bold 11px sans-serif';
+      c.fillText(S.stroke + 'μm', cx + 38, (gy1 + gy2) / 2 + 4);
+    }
+
+    /* Phase2: 타격 이펙트 + 액적 */
+    if (ph === 2) {
+      if (q >= PZ_STRIKE && q < PZ_STRIKE + 0.3) {             // 충격 방사선
+        var fq = (q - PZ_STRIKE) / 0.3;
+        c.strokeStyle = 'rgba(255,210,62,' + (1 - fq).toFixed(2) + ')';
+        c.lineWidth = 2.5;
+        for (var ri = 0; ri < 10; ri++) {
+          var ang = Math.PI * (0.15 + 0.7 * ri / 9);
+          var r1 = 18 + fq * 34, r0 = 16;
+          c.beginPath();
+          c.moveTo(cx + Math.cos(ang) * r0, 331 - Math.sin(ang) * r0 * 0.6);
+          c.lineTo(cx + Math.cos(ang) * r1, 331 - Math.sin(ang) * r1 * 0.6);
+          c.stroke();
+        }
+        c.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - fq)).toFixed(2) + ')';
+        c.lineWidth = 2;
+        c.beginPath(); c.arc(cx, 331, 8 + fq * 26, 0, 6.29); c.stroke();
+        if (fq < 0.35) {
+          c.fillStyle = 'rgba(255,210,62,' + (1 - fq / 0.35).toFixed(2) + ')';
+          c.font = 'bold 14px sans-serif'; c.textAlign = 'center';
+          c.fillText('타격!', cx + 92, 322);
+        }
+      }
+      var rD = dropR(), oy = 388;                             // 오리피스 출구
+      var dq = q;
+      if (dq >= PZ_STRIKE + 0.02 && dq < 0.42) {               // 메니스커스 형성
+        var mq = (dq - PZ_STRIKE - 0.02) / (0.42 - PZ_STRIKE - 0.02);
+        c.fillStyle = '#2ee6a8';
+        c.beginPath(); c.arc(cx, oy, 2 + mq * (rD * 0.55), 0, 6.29); c.fill();
+      } else if (dq >= 0.42 && dq < 0.55) {                   // 늘어남 (목 가늘어짐)
+        var eq = (dq - 0.42) / 0.13;
+        var erx = rD * (1 - 0.45 * eq), ery = rD * (0.6 + 1.1 * eq);
+        c.fillStyle = '#2ee6a8';
+        c.beginPath(); c.ellipse(cx, oy + ery * 0.7, erx, ery, 0, 0, 6.29); c.fill();
+        c.fillRect(cx - erx * 0.35, oy - 4, erx * 0.7, 10);    // 목 연결
+      } else if (dq >= 0.55) {                                // 분리 → 직선 하강
+        var tq = dq - 0.55, tsec = tq * PZ_DUR[2];
+        var dy = 130 * tsec + 420 * tsec * tsec;
+        var dyy = oy + 14 + dy;
+        var fade = dyy > 430 ? clamp(1 - (dyy - 430) / 18, 0, 1) : 1;
+        if (tq < 0.22) {                                      // 꼬리 (길어지다 끊어짐)
+          var tailQ = tq / 0.22;
+          c.strokeStyle = 'rgba(46,230,168,' + (0.85 * (1 - tailQ)).toFixed(2) + ')';
+          c.lineWidth = 1 + 4 * (1 - tailQ);
+          c.beginPath(); c.moveTo(cx, oy); c.lineTo(cx, oy + (dyy - rD * 1.2 - oy) * (1 - tailQ * 0.55)); c.stroke();
+          c.fillStyle = 'rgba(46,230,168,' + (0.7 * (1 - tailQ)).toFixed(2) + ')';
+          c.beginPath(); c.arc(cx, oy + (dyy - oy) * 0.45, 2.5 * (1 - tailQ) + 0.5, 0, 6.29); c.fill();
+        }
+        c.fillStyle = 'rgba(46,230,168,' + fade.toFixed(2) + ')';
+        c.beginPath(); c.ellipse(cx, dyy, rD * 0.62, rD * 1.05, 0, 0, 6.29); c.fill();
+        c.fillStyle = 'rgba(255,255,255,' + (0.5 * fade).toFixed(2) + ')';
+        c.beginPath(); c.ellipse(cx - rD * 0.2, dyy - rD * 0.35, rD * 0.18, rD * 0.3, 0, 0, 6.29); c.fill();
+      }
+    }
+
+    /* 하단 단계 표시 */
+    phasePills(c, PZ_PHASES, ph, W, H - 32);
+
+    /* 우상단 단계명 */
+    c.fillStyle = '#ffb020'; c.font = 'bold 13px sans-serif'; c.textAlign = 'right';
+    c.fillText('Phase ' + (ph + 1) + '/4 · ' + PZ_PHASES[ph].name, W - 16, 40);
+  }
+
+  /* ---- 시간 기반 상태 머신 ---- */
+  function firePhase() { onPhase(S.phase, PZ_PHASES[S.phase].name, PZ_PHASES[S.phase].desc); }
+  function tick(ts) {
+    if (!S.playing) return;
+    if (!S.last) S.last = ts;
+    var dt = Math.min(0.1, (ts - S.last) / 1000) * S.speed;
+    S.last = ts;
+    S.time += dt;
+    S.pt += dt;
+    if (S.pt >= PZ_DUR[S.phase]) {
+      S.pt = 0;
+      S.phase = (S.phase + 1) % PZ_PHASES.length;
+      firePhase();
+    }
+    draw();
+    S.raf = requestAnimationFrame(tick);
+  }
+
+  function apiPlay() {
+    if (S.playing) return;
+    S.playing = true; S.last = 0;
+    panel.setPlaying(true);
+    S.raf = requestAnimationFrame(tick);
+  }
+  function apiPause() {
+    S.playing = false;
+    if (S.raf) cancelAnimationFrame(S.raf);
+    S.raf = 0;
+    panel.setPlaying(false);
+  }
+
+  var panel = buildPanel({
+    steps: ['대기', '상승', '젯팅', '복귀'],
+    speeds: [0.25, 0.5, 1, 2],
+    onToggle: function () { S.playing ? apiPause() : apiPlay(); },
+    onStep: function (i) { api.gotoPhase(i); },
+    onSpeed: function (x) { api.setSpeed(x); },
+    slider: {
+      label: '스트로크 (로드 상승 거리)', min: 10, max: 100, step: 5,
+      value: S.stroke, unit: 'μm',
+      oninput: function (v) { api.setStroke(v); }
+    },
+    readout: function () {
+      return '스트로크 <b style="color:#ffb020">' + S.stroke + ' μm</b>' +
+        ' · 예상 액적 체적 ≈ <b style="color:#2ee6a8">' + dropVolNL().toFixed(2) + ' nL</b>' +
+        ' · 사이클 <b>' + cycleHz().toFixed(2) + ' Hz</b>' +
+        '<br><span style="color:#9aa5c0;font-size:12px">슬로모션 애니메이션 · 실제 장비 최대 600Hz · ' +
+        'V ≈ π(d/2)² × stroke (노즐 Ø' + S.nozzleD + 'μm)</span>';
+    }
+  });
+  canvas.parentNode.insertBefore(panel.root, canvas.nextSibling);
+
+  function onResize() { if (!S.playing) draw(); }
+  if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
+
+  var api = {
+    play: apiPlay,
+    pause: apiPause,
+    toggle: function () { S.playing ? apiPause() : apiPlay(); },
+    setSpeed: function (x) {
+      S.speed = clamp(+x || 1, 0.1, 4);
+      panel.setSpeed(S.speed);
+      panel.refreshReadout();
+    },
+    gotoPhase: function (i) {
+      apiPause();
+      S.phase = clamp(Math.round(i) || 0, 0, PZ_PHASES.length - 1);
+      /* 대표 장면: 상승·젯팅은 동작 중간, 나머지는 시작점 */
+      S.pt = S.phase === 1 ? PZ_DUR[1] * 0.55 : (S.phase === 2 ? PZ_DUR[2] * 0.38 : 0);
+      firePhase();
+      draw();
+    },
+    setStroke: function (um) {
+      S.stroke = clamp(Math.round(+um || 50), 10, 100);
+      panel.setSlider(S.stroke, 'μm');
+      panel.refreshReadout();
+      if (!S.playing) draw();
+    },
+    setNozzleD: function (um) {
+      S.nozzleD = clamp(Math.round(+um || 100), 50, 200);
+      panel.refreshReadout();
+      if (!S.playing) draw();
+    },
+    destroy: function () {
+      apiPause();
+      if (typeof window !== 'undefined') window.removeEventListener('resize', onResize);
+      panel.destroy();
+    }
+  };
+
+  panel.setSpeed(1);
+  panel.setSlider(S.stroke, 'μm');
+  draw();
+  firePhase();
+  return api;
+}
+
+/* =====================================================================
+ * 임팩트 펌프 간이 애니메이션 (타격 모션)
+ * ===================================================================== */
+var IM_PHASES = [
+  { short: '대기',   name: '대기',        desc: '해머 상단 대기 · 유체실 충진' },
+  { short: '장전',   name: '장전',        desc: '해머 상승 · 타격 에너지 축적' },
+  { short: '타격·토출', name: '타격·토출', desc: '해머 급하강 → 유체실 압축 → 노즐 토출' },
+  { short: '복귀',   name: '복귀',        desc: '해머 원위치 · 다음 사이클 준비' }
+];
+var IM_DUR = [0.6, 0.5, 0.55, 0.4];
+var IM_LW = 700, IM_LH = 380;
+
+function createImpactAnim(canvas, opts) {
+  opts = opts || {};
+  var onPhase = typeof opts.onPhase === 'function' ? opts.onPhase : function () {};
+  var S = { phase: 0, pt: 0, speed: 1, playing: false, raf: 0, last: 0, time: 0 };
+
+  function hammerY() {
+    var ph = S.phase, q = clamp(S.pt / IM_DUR[ph], 0, 1);
+    var rest = 62, charged = 38, hit = 158;
+    if (ph === 0) return rest;
+    if (ph === 1) return lerp(rest, charged, easeOutCubic(q));
+    if (ph === 2) return q < 0.35 ? lerp(charged, hit, easeInQuad(q / 0.35)) : hit;
+    return lerp(hit, rest, easeInOut(q));
+  }
+  function cycleHz() { return S.speed / (IM_DUR[0] + IM_DUR[1] + IM_DUR[2] + IM_DUR[3]); }
+
+  function draw() {
+    var c = fitCanvas(canvas, IM_LW, IM_LH);
+    var W = IM_LW, H = IM_LH, cx = 350;
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = '#0b101c'; c.fillRect(0, 0, W, H);
+
+    var ph = S.phase, q = clamp(S.pt / IM_DUR[ph], 0, 1);
+    var hy = hammerY();
+
+    /* 하우징 */
+    c.fillStyle = '#161d31';
+    c.fillRect(250, 30, 20, 270); c.fillRect(430, 30, 20, 270);
+    c.fillRect(250, 30, 200, 24);
+    c.fillStyle = '#2e3b5c'; c.fillRect(250, 30, 200, 3);
+
+    /* 해머 */
+    var hw = 84, hh = 46;
+    if (ph === 2 && q < 0.35) { c.shadowColor = '#ff5d6c'; c.shadowBlur = 16; }
+    c.fillStyle = (ph === 2 && q >= 0.35) || (ph === 2 && q < 0.35) ? '#ff5d6c' : '#7a4a4a';
+    c.fillRect(cx - hw / 2, hy, hw, hh);
+    c.shadowBlur = 0;
+    c.strokeStyle = '#2e3b5c'; c.lineWidth = 2;
+    c.strokeRect(cx - hw / 2, hy, hw, hh);
+    c.fillStyle = '#ffe3e6'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center';
+    c.fillText('해머', cx, hy + hh / 2 + 5);
+
+    /* 플런저 로드 */
+    var rodB = 208;
+    c.fillStyle = '#9aa5c0';
+    c.fillRect(cx - 8, hy + hh, 16, rodB - (hy + hh));
+
+    /* 유체실 */
+    var struck = (ph === 2 && q >= 0.35);
+    c.fillStyle = struck ? 'rgba(46,230,168,.55)' : 'rgba(46,230,168,.28)';
+    c.fillRect(300, 208, 100, 44);
+    c.strokeStyle = '#1a9e6e'; c.lineWidth = 1.5;
+    c.strokeRect(300, 208, 100, 44);
+    c.fillStyle = '#7dffd4'; c.font = '11px sans-serif';
+    c.fillText('유체실', cx, 234);
+
+    /* 노즐 */
+    c.fillStyle = '#2e3b5c';
+    c.beginPath();
+    c.moveTo(cx - 26, 252); c.lineTo(cx + 26, 252);
+    c.lineTo(cx + 11, 292); c.lineTo(cx - 11, 292);
+    c.closePath(); c.fill();
+    c.fillStyle = '#05080f'; c.fillRect(cx - 7, 288, 14, 8);
+
+    /* 타격 이펙트 */
+    if (struck && q < 0.7) {
+      var fq = (q - 0.35) / 0.35;
+      c.strokeStyle = 'rgba(255,210,62,' + (1 - fq).toFixed(2) + ')';
+      c.lineWidth = 2.5;
+      for (var ri = 0; ri < 10; ri++) {
+        var ang = Math.PI * 2 * ri / 10;
+        var r0 = 20, r1 = 20 + fq * 36;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(ang) * r0, 230 + Math.sin(ang) * r0 * 0.6);
+        c.lineTo(cx + Math.cos(ang) * r1, 230 + Math.sin(ang) * r1 * 0.6);
+        c.stroke();
+      }
+      c.fillStyle = 'rgba(255,210,62,' + (1 - fq).toFixed(2) + ')';
+      c.font = 'bold 15px sans-serif';
+      c.fillText('💥 타격!', cx + 108, 226);
+    }
+
+    /* 토출 액적 (직선 하강) */
+    if (struck) {
+      var tq = (q - 0.35) / 0.65, tsec = tq * IM_DUR[2];
+      var dy = 150 * tsec + 380 * tsec * tsec;
+      var dyy = 300 + dy;
+      var fade = dyy > 348 ? clamp(1 - (dyy - 348) / 16, 0, 1) : 1;
+      c.fillStyle = 'rgba(46,230,168,' + fade.toFixed(2) + ')';
+      c.beginPath(); c.ellipse(cx, Math.min(dyy, 356), 7, 10, 0, 0, 6.29); c.fill();
+    }
+
+    /* 단계명 */
+    c.fillStyle = '#ffb020'; c.font = 'bold 13px sans-serif'; c.textAlign = 'right';
+    c.fillText('Phase ' + (ph + 1) + '/4 · ' + IM_PHASES[ph].name, W - 16, 52);
+    c.fillStyle = '#9aa5c0'; c.font = '11px sans-serif'; c.textAlign = 'left';
+    c.fillText('해머 타격으로 유체실을 순간 압축 → 압력 토출', 16, 52);
+
+    phasePills(c, IM_PHASES, ph, W, H - 32);
+  }
+
+  function firePhase() { onPhase(S.phase, IM_PHASES[S.phase].name, IM_PHASES[S.phase].desc); }
+  function tick(ts) {
+    if (!S.playing) return;
+    if (!S.last) S.last = ts;
+    var dt = Math.min(0.1, (ts - S.last) / 1000) * S.speed;
+    S.last = ts; S.time += dt; S.pt += dt;
+    if (S.pt >= IM_DUR[S.phase]) {
+      S.pt = 0;
+      S.phase = (S.phase + 1) % IM_PHASES.length;
+      firePhase();
+    }
+    draw();
+    S.raf = requestAnimationFrame(tick);
+  }
+  function apiPlay() {
+    if (S.playing) return;
+    S.playing = true; S.last = 0;
+    panel.setPlaying(true);
+    S.raf = requestAnimationFrame(tick);
+  }
+  function apiPause() {
+    S.playing = false;
+    if (S.raf) cancelAnimationFrame(S.raf);
+    S.raf = 0;
+    panel.setPlaying(false);
+  }
+
+  var panel = buildPanel({
+    steps: ['대기', '장전', '타격·토출'],
+    speeds: [0.25, 0.5, 1, 2],
+    onToggle: function () { S.playing ? apiPause() : apiPlay(); },
+    onStep: function (i) { api.gotoPhase(i); },
+    onSpeed: function (x) { api.setSpeed(x); },
+    slider: null,
+    readout: function () {
+      return '타격 사이클 <b style="color:#ffb020">' + cycleHz().toFixed(2) + ' Hz</b>' +
+        '<br><span style="color:#9aa5c0;font-size:12px">슬로모션 애니메이션 · 간이 모델 (타격 모션 중심)</span>';
+    }
+  });
+  canvas.parentNode.insertBefore(panel.root, canvas.nextSibling);
+
+  function onResize() { if (!S.playing) draw(); }
+  if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
+
+  var api = {
+    play: apiPlay,
+    pause: apiPause,
+    toggle: function () { S.playing ? apiPause() : apiPlay(); },
+    setSpeed: function (x) {
+      S.speed = clamp(+x || 1, 0.1, 4);
+      panel.setSpeed(S.speed);
+      panel.refreshReadout();
+    },
+    gotoPhase: function (i) {
+      apiPause();
+      S.phase = clamp(Math.round(i) || 0, 0, IM_PHASES.length - 1);
+      S.pt = S.phase === 2 ? IM_DUR[2] * 0.45 : (S.phase === 1 ? IM_DUR[1] * 0.6 : 0);
+      firePhase();
+      draw();
+    },
+    destroy: function () {
+      apiPause();
+      if (typeof window !== 'undefined') window.removeEventListener('resize', onResize);
+      panel.destroy();
+    }
+  };
+
+  panel.setSpeed(1);
+  draw();
+  firePhase();
+  return api;
+}
+
+global.createPiezoAnim = createPiezoAnim;
+global.createImpactAnim = createImpactAnim;
+
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+'use strict';
+/* ---------- 탭 전환 ---------- */
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); document.getElementById(b.dataset.p).classList.add('on');
+  window.scrollTo(0,0);
+  // 숨겨진 탭의 캔버스는 너비가 0이므로, 탭 전환 시 다시 그리기
+  window.dispatchEvent(new Event('resize'));
+  const pg=b.dataset.p;
+  if(pg==='p2'&&typeof updDrop==='function')updDrop();
+  if(pg==='p3'&&typeof drawFlowGraph==='function'){const pp=updFlowCalc();drawFlow(pp,flowX);drawFlowGraph(pp,flowTcur);}
+  if(pg==='p4'&&typeof drawDef==='function')drawDef(defIdx,1);
+});
+function ctx2d(cv,h){const w=cv.clientWidth,d=Math.min(2,window.devicePixelRatio||1);cv.width=w*d;cv.height=h*d;const c=cv.getContext('2d');c.scale(d,d);return[c,w,h];}
+
+/* ---------- TAB2: 피에조 펌프 애니메이션 (모듈: 시간 기반 상태 머신) ---------- */
+const pzStepEl=document.getElementById("pzStepV2"),pzDescEl=document.getElementById("pzDescV2");
+const pzAnim=createPiezoAnim(document.getElementById("cvPiezoV2"),{
+  stroke:+document.getElementById("rStroke").value,
+  nozzleD:+document.getElementById("rNozD").value,
+  onPhase:(i,name,desc)=>{pzStepEl.textContent=name;pzDescEl.textContent=desc;}
+});
+/* ---------- TAB2: 임팩트 펌프 애니메이션 (모듈: 타격 모션) ---------- */
+const imStepEl=document.getElementById("imStepV2"),imDescEl=document.getElementById("imDescV2");
+const imAnim=createImpactAnim(document.getElementById("cvImpactV2"),{
+  onPhase:(i,name,desc)=>{imStepEl.textContent=name;imDescEl.textContent=desc;}
+});
+/* ---------- TAB2: 로드-액적 시뮬레이션 ---------- */
+function updDrop(){
+  const st=+document.getElementById('rStroke').value;
+  const nd=+document.getElementById('rNozD').value;
+  document.getElementById('vStroke').textContent=st+' μm';
+  document.getElementById('vNozD').textContent=nd+' μm';
+  const A=Math.PI*Math.pow(nd/2,2); // μm²
+  // V(μm³)=A(μm²)×st(μm). 1 nL = 1e6 μm³
+  const v_nL=(A*st)/1e6;
+  const d_um=Math.cbrt(6*(A*st)/Math.PI); // 구형 가정 직경(μm)
+  document.getElementById('oNozA').textContent=A.toFixed(0)+' μm²';
+  document.getElementById('oDropV').textContent=v_nL.toFixed(2)+' nL';
+  document.getElementById('oDropD').textContent='≈ '+d_um.toFixed(0)+' μm (구형 가정)';
+  // 위 피에조 애니메이션 모듈과 실시간 동기화 (스트로크·노즐)
+  if(pzAnim){pzAnim.setStroke(st);pzAnim.setNozzleD(nd);}
+  // 그리기
+  const[c,W,H]=ctx2d(document.getElementById('cvDrop'),300);
+  c.clearRect(0,0,W,H);
+  const cx=W/2, baseY=70;
+  // 노즐
+  c.fillStyle='#2e3b5c';
+  const nw=nd/500*120+20;
+  c.beginPath();c.moveTo(cx-nw/2,baseY);c.lineTo(cx+nw/2,baseY);c.lineTo(cx+nw/4,baseY+40);c.lineTo(cx-nw/4,baseY+40);c.closePath();c.fill();
+  // 로드 (스트로크 반영)
+  const liftH=st/100*60;
+  c.fillStyle='#ffb020';c.fillRect(cx-10,baseY-70-liftH,20,60+liftH);
+  c.fillStyle='#e8ecf4';c.font='11px sans-serif';c.textAlign='center';
+  c.fillText('로드',cx,baseY-80-liftH);
+  // 스트로크 화살표
+  c.strokeStyle='#ff5d6c';c.lineWidth=2;
+  c.beginPath();c.moveTo(cx+50,baseY-70-liftH);c.lineTo(cx+50,baseY-70);c.stroke();
+  c.fillStyle='#ff5d6c';c.font='12px sans-serif';c.textAlign='left';
+  c.fillText('stroke '+st+'μm',cx+56,baseY-70-liftH/2+4);
+  // 액적 (체적 비례 반경)
+  const r=Math.cbrt(v_nL)*14+4;
+  const dy=baseY+70;
+  const grad=c.createRadialGradient(cx-r*0.3,dy-r*0.3,r*0.2,cx,dy,r);
+  grad.addColorStop(0,'#7dffd4');grad.addColorStop(1,'#1a9e6e');
+  c.fillStyle=grad;c.beginPath();c.arc(cx,dy,Math.min(r,80),0,7);c.fill();
+  c.fillStyle='#e8ecf4';c.font='bold 13px sans-serif';c.textAlign='center';
+  c.fillText(v_nL.toFixed(2)+' nL',cx,dy+Math.min(r,80)+18);
+  // 비교 바
+  c.fillStyle='#222d47';c.fillRect(20,H-40,W-40,14);
+  c.fillStyle='#2ee6a8';c.fillRect(20,H-40,(W-40)*(st/100),14);
+  c.fillStyle='#9aa5c0';c.font='11px sans-serif';c.textAlign='left';
+  c.fillText('스트로크 → 토출량',20,H-46);
+  drawCum(v_nL);
+}
+/* 누적 토출량 곡선: V(t) = 주파수 × 액적체적 × 시간 */
+function drawCum(v_nL){
+  const f=+document.getElementById('rFreq').value;
+  document.getElementById('vFreq').textContent=f+' Hz';
+  const T=60, cum_nL=v_nL*f*T; // 60초 누적 (nL)
+  const cum_uL=cum_nL/1000;
+  const oCum=document.getElementById('oCum');
+  oCum.textContent=cum_uL.toFixed(2)+' μL  ('+f+' Hz × '+v_nL.toFixed(2)+' nL × 60s)';
+  const[c,W,H]=ctx2d(document.getElementById('cvCum'),240);
+  c.clearRect(0,0,W,H);
+  const ml=52,mr=14,mt=14,mb=30,pw=W-ml-mr,ph=H-mt-mb;
+  const yMax=cum_nL>0?cum_nL*1.15:1;
+  const X=t=>ml+pw*t/T, Y=v=>mt+ph*(1-v/yMax);
+  // 격자 + 축
+  c.strokeStyle='#1a2236';c.lineWidth=1;
+  for(let gi=0;gi<=4;gi++){
+    const gy=mt+ph*gi/4;
+    c.beginPath();c.moveTo(ml,gy);c.lineTo(W-mr,gy);c.stroke();
+    c.fillStyle='#5a6478';c.font='10px sans-serif';c.textAlign='right';
+    c.fillText((yMax*(1-gi/4)/1000).toFixed(1),ml-6,gy+3);
+  }
+  c.strokeStyle='#2e3b5c';c.lineWidth=1.5;
+  c.beginPath();c.moveTo(ml,mt);c.lineTo(ml,mt+ph);c.lineTo(W-mr,mt+ph);c.stroke();
+  c.fillStyle='#9aa5c0';c.font='11px sans-serif';c.textAlign='center';
+  for(let ts=0;ts<=60;ts+=15)c.fillText(ts+'s',X(ts),H-10);
+  c.save();c.translate(14,mt+ph/2);c.rotate(-Math.PI/2);
+  c.fillText('누적 토출량 (μL)',0,0);c.restore();
+  // 곡선 V(t)=f·v·t
+  c.strokeStyle='#2ee6a8';c.lineWidth=2.5;
+  c.beginPath();
+  for(let s=0;s<=T;s+=1){const v=v_nL*f*s;const x=X(s),y=Y(v);s===0?c.moveTo(x,y):c.lineTo(x,y);}
+  c.stroke();
+  // 끝점
+  c.fillStyle='#2ee6a8';c.beginPath();c.arc(X(T),Y(cum_nL),4,0,7);c.fill();
+  c.fillStyle='#e8ecf4';c.font='bold 12px sans-serif';c.textAlign='right';
+  c.fillText(cum_uL.toFixed(2)+' μL',X(T)-8,Y(cum_nL)-8);
+  c.fillStyle='#9aa5c0';c.font='11px sans-serif';c.textAlign='left';
+  c.fillText('V(t) = '+f+'Hz × '+v_nL.toFixed(2)+'nL × t',ml+6,mt+14);
+}
+['rStroke','rNozD','rFreq'].forEach(id=>document.getElementById(id).addEventListener('input',updDrop));
+updDrop();
+
+/* ---------- TAB3: Flow 시뮬레이터 ---------- */
+let flowAnim=null,flowX=0;
+function flowParams(){
+  const ang=+document.getElementById('rAng').value;
+  const tmp=+document.getElementById('rTmp').value;
+  const noz=+document.getElementById('rNoz').value;
+  const gap=+document.getElementById('rGap').value;
+  document.getElementById('vAng').textContent=ang+'°';
+  document.getElementById('vTmp').textContent=tmp+'°C';
+  document.getElementById('vNoz').textContent=noz+' μm';
+  document.getElementById('vGap').textContent=gap+' μm';
+  // 점도 모델: Arrhenius μ(T)=μ₀·exp[(Ea/R)(1/T−1/T₀)], μ₀=3.4Pa·s@25°C, Ea=50kJ/mol
+  const mu0=3.4,T0=298.15,Ea=50000,R=8.314;
+  const TK=tmp+273.15;
+  const mu=mu0*Math.exp((Ea/R)*(1/TK-1/T0)); // Pa·s
+  const cos=Math.cos(ang*Math.PI/180);
+  const L=5, gamma=0.04, h=gap/1e6;
+  const t=3*mu*Math.pow(L/1000,2)/(h*gamma*Math.max(cos,0.05));
+  const k=(gamma*h*Math.max(cos,0.05))/(3*mu); // x(t)=√(k·t) 계수 (m²/s)
+  const rate=Math.pow(noz/200,2); // 상대 유량
+  return{ang,tmp,noz,gap,mu,cos,t,rate,k,L};
+}
+function updFlowCalc(){
+  const p=flowParams();
+  document.getElementById('oMu').textContent=p.mu.toFixed(3)+' Pa·s ('+(p.mu*1000).toFixed(0)+' cP)';
+  document.getElementById('oCos').textContent='cos'+p.ang+'° = '+p.cos.toFixed(3);
+  const el=document.getElementById('oTime');
+  if(p.t>300){el.textContent='>300 s (유동 불가!)';el.className='v bad';}
+  else{el.textContent=p.t.toFixed(1)+' s';el.className='v '+(p.t<60?'good':'');}
+  document.getElementById('oRate').textContent=p.rate.toFixed(2)+'× (200μm 기준)';
+  return p;
+}
+function drawFlow(p,prog){
+  const[c,W,H]=ctx2d(document.getElementById('cvFlow'),360);
+  c.clearRect(0,0,W,H);
+  const chipY=60, gapPx=40+p.gap/100*60, subY=chipY+gapPx+50;
+  // 기판
+  c.fillStyle='#1c3a24';c.fillRect(30,subY,W-60,60);
+  c.fillStyle='#9aa5c0';c.font='12px sans-serif';c.textAlign='left';c.fillText('기판 (Substrate)',36,subY+34);
+  // 솔더볼
+  c.fillStyle='#c0c8dc';
+  for(let i=0;i<8;i++){const x=70+i*(W-140)/7;c.beginPath();c.arc(x,chipY+50+ (subY-chipY-50)/2,(subY-chipY-50)/2-2,0,7);c.fill();}
+  // 칩
+  c.fillStyle='#2a3f6e';c.fillRect(30,chipY-40,W-60,50);
+  c.fillStyle='#e8ecf4';c.font='13px sans-serif';c.fillText('칩 (Die)',36,chipY-12);
+  // 언더필 유동 (왼쪽에서 오른쪽으로)
+  const fx=30+prog*(W-60);
+  const grd=c.createLinearGradient(30,0,fx,0);
+  grd.addColorStop(0,'#1a9e6e');grd.addColorStop(1,'#2ee6a8');
+  c.fillStyle=grd;
+  c.fillRect(30,chipY+10,Math.max(0,fx-30),subY-chipY-10);
+  // 유동 전선
+  if(prog<1&&prog>0){
+    c.strokeStyle='#ffd23e';c.lineWidth=3;
+    c.beginPath();c.moveTo(fx,chipY+10);c.lineTo(fx,subY);c.stroke();
+  }
+  // 노즐
+  c.fillStyle='#2e3b5c';
+  c.beginPath();c.moveTo(50,10);c.lineTo(90,10);c.lineTo(80,chipY-38);c.lineTo(60,chipY-38);c.closePath();c.fill();
+  c.fillStyle='#9aa5c0';c.font='11px sans-serif';c.textAlign='center';
+  c.fillText('노즐 '+p.noz+'μm',70,28);
+  // 디스펜스된 액적
+  c.fillStyle='#2ee6a8';c.beginPath();c.arc(70,chipY+5,14,0,7);c.fill();
+  // 상태 텍스트
+  c.fillStyle='#e8ecf4';c.font='bold 14px sans-serif';c.textAlign='center';
+  const pct=Math.round(prog*100);
+  c.fillText(prog>=1?'✅ 충진 완료! ('+p.t.toFixed(1)+'s)':'유동 중... '+pct+'%',W/2,H-14);
+  // 컨택앵글 표시
+  c.fillStyle='#ffb020';c.font='12px sans-serif';c.textAlign='right';
+  c.fillText('θ='+p.ang+'°  T='+p.tmp+'°C',W-14,28);
+}
+let flowTcur=-1; // 그래프 마커용 현재 시각(s). -1이면 마커 없음
+function drawFlowGraph(p,tcur){
+  const[c,W,H]=ctx2d(document.getElementById('cvFlowGraph'),240);
+  c.clearRect(0,0,W,H);
+  const ml=54,mr=14,mt=14,mb=30,pw=W-ml-mr,ph=H-mt-mb;
+  const tMax=p.t>300?300:Math.max(p.t*1.25,10);
+  const xMax=p.L; // mm
+  const X=t=>ml+pw*Math.min(t,tMax)/tMax, Y=x=>mt+ph*(1-Math.min(x,xMax)/xMax);
+  c.strokeStyle='#1a2236';c.lineWidth=1;
+  c.fillStyle='#5a6478';c.font='10px sans-serif';
+  for(let gi=0;gi<=4;gi++){
+    const gy=mt+ph*gi/4;
+    c.beginPath();c.moveTo(ml,gy);c.lineTo(W-mr,gy);c.stroke();
+    c.textAlign='right';c.fillText((xMax*(1-gi/4)).toFixed(1),ml-6,gy+3);
+  }
+  for(let gi=0;gi<=6;gi++){
+    const gx=ml+pw*gi/6;
+    c.beginPath();c.moveTo(gx,mt);c.lineTo(gx,mt+ph);c.stroke();
+    c.textAlign='center';c.fillText((tMax*gi/6).toFixed(0)+'s',gx,H-10);
+  }
+  c.strokeStyle='#2e3b5c';c.lineWidth=1.5;
+  c.beginPath();c.moveTo(ml,mt);c.lineTo(ml,mt+ph);c.lineTo(W-mr,mt+ph);c.stroke();
+  c.save();c.translate(15,mt+ph/2);c.rotate(-Math.PI/2);
+  c.fillStyle='#9aa5c0';c.font='11px sans-serif';c.textAlign='center';
+  c.fillText('유동 전선 x (mm)',0,0);c.restore();
+  // 이론 곡선 x(t)=√(k·t)
+  c.strokeStyle='#4da3ff';c.lineWidth=2.5;
+  c.beginPath();
+  const n=80;
+  for(let si=0;si<=n;si++){
+    const tt=tMax*si/n, xx=Math.min(xMax,Math.sqrt(p.k*tt)*1000);
+    const x=X(tt),y=Y(xx);si===0?c.moveTo(x,y):c.lineTo(x,y);
+  }
+  c.stroke();
+  // 예상 충진 완료선
+  if(p.t<=300){
+    c.strokeStyle='#2ee6a8';c.lineWidth=1.5;c.setLineDash([5,4]);
+    c.beginPath();c.moveTo(X(p.t),mt);c.lineTo(X(p.t),mt+ph);c.stroke();
+    c.setLineDash([]);
+    c.fillStyle='#2ee6a8';c.font='11px sans-serif';c.textAlign='right';
+    c.fillText('충진 '+p.t.toFixed(1)+'s',X(p.t)-4,mt+12);
+  }
+  // 현재 애니메이션 위치 마커
+  if(tcur>=0){
+    const xx=Math.min(xMax,Math.sqrt(p.k*Math.min(tcur,tMax))*1000);
+    c.fillStyle='#ffd23e';c.beginPath();c.arc(X(Math.min(tcur,tMax)),Y(xx),5,0,7);c.fill();
+    c.strokeStyle='#ffd23e';c.lineWidth=1.5;
+    c.beginPath();c.arc(X(Math.min(tcur,tMax)),Y(xx),9,0,7);c.stroke();
+  }
+}
+['rAng','rTmp','rNoz','rGap'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{const p=updFlowCalc();drawFlow(p,flowX);flowTcur=flowX*p.t;drawFlowGraph(p,flowTcur);}));
+document.getElementById('btnFlow').onclick=()=>{
+  if(flowAnim)return;
+  const p=updFlowCalc();flowX=0;flowTcur=0;
+  document.getElementById('oStat').textContent='유동 중...';
+  document.getElementById('oStat').className='v';
+  const dur=Math.min(p.t,30), steps=60;let s=0;
+  flowAnim=setInterval(()=>{
+    s++;flowX=s/steps;flowTcur=flowX*p.t;drawFlow(p,flowX);drawFlowGraph(p,flowTcur);
+    if(s>=steps){clearInterval(flowAnim);flowAnim=null;
+      const st=document.getElementById('oStat');
+      if(p.t>300){st.textContent='유동 실패! (컨택앵글↓ or 온도↑)';st.className='v bad';}
+      else{st.textContent='충진 완료';st.className='v good';}
+    }
+  },dur*1000/steps);
+};
+document.getElementById('btnFlowReset').onclick=()=>{if(flowAnim){clearInterval(flowAnim);flowAnim=null;}flowX=0;flowTcur=-1;const p=updFlowCalc();drawFlow(p,0);drawFlowGraph(p,-1);document.getElementById('oStat').textContent='대기 중';document.getElementById('oStat').className='v';};
+updFlowCalc();drawFlow(flowParams(),0);drawFlowGraph(flowParams(),-1);
+
+/* ---------- TAB4: 불량 시뮬레이터 ---------- */
+const DEFS=[
+ {t:'① Ball Land 침범',
+  cause:'토출량 과다 / 디스펜스 위치가 랜드 쪽으로 치우침 / fillet 제어 실패 → 언더필이 솔더볼 랜드(패드) 영역까지 흘러들어감. 후속 공정에서 접합 불량 유발.',
+  fix:'토출량 산식 준수 (VD=VA-VB+VF) / 디스펜스 좌표 재교정 / keep-out 영역 설정 / 젯팅으로 wet-out 면적 축소'},
+ {t:'② Underfill Overflow',
+  cause:'과잉 토출로 칩 가장자리를 넘어 언더필이 밖으로 넘침. fillet이 과대 형성되어 인접 부품 오염.',
+  fix:'정량 토출 (중량 제어) / seal pass 토출량 최적화 / 점도·온도 관리로 유동성 일정 유지'},
+ {t:'③ Underfill Drip (Stringing)',
+  cause:'노즐 끝에서 용액이 뚝뚝 떨어지거나 실처럼 늘어짐. 원인: 노즐 온도 낮음(고점도), 밸브 닫힘 불량(마모), 스트로크 과다.',
+  fix:'노즐 온도 상승 / 밸브 마모품 교체 / suck-back(석백) 기능 활용 / ramp close 조정'},
+ {t:'④ Underfill Void (기포)',
+  cause:'내부에 공기 포집. 원인: 기판 수분(30%RH만으로 증가), 플럭스 잔류, wavy 유동전선, U자 패턴, 과도한 밸브 압력. 범프 인접 보이드는 치명적 (리플로우 시 단락).',
+  fix:'프리베이크(125°C×4h) / 플럭스 세척 / I·L 패턴 사용 / 평탄한 유동전선 / 적정 밸브 압력'},
+ {t:'⑤ White Bump Crack',
+  cause:'Substrate vacuum 블럭 높이 과다 설정 → rail 위 자재(기판)가 휘어짐 → 범프에 기계적 응력 집중 → 크랙 발생. 현미경(C-SAM/광학) 관찰 시 크랙 부위가 하얗게 보여 "화이트 범프"라 부름.',
+  fix:'Vacuum block 높이 규격 준수 / rail 평탄도 점검 / 자재 휨 측정 후 블럭 높이 재설정 / 진공압 적정화'}
+];
+let defIdx=0,defAnim=null,defStepT=null;
+/* 단계별 재생 스크립트: Void / Overflow / Drip */
+const DEF_STEPS={
+  1:[
+    {label:'토출 시작',desc:'노즐에서 정량 토출 — 칩 가장자리에 fillet 형성'},
+    {label:'필렛 성장',desc:'토출량 과다로 fillet이 설계 높이 초과'},
+    {label:'가장자리 도달',desc:'fillet이 칩 엣지에 닿음 — 임계점'},
+    {label:'오버플로우',desc:'칩 밖으로 넘침 — 인접 부품 오염 발생'}],
+  2:[
+    {label:'밸브 닫힘',desc:'토출 종료 — 노즐 끝에 메니스커스 잔류'},
+    {label:'액적 성장',desc:'잔류 유체가 노즐 끝에서 방울로 성장'},
+    {label:'스트링잉',desc:'방울이 실처럼 늘어짐 (stringing)'},
+    {label:'낙하',desc:'자중으로 낙하 — 기판 오염'}],
+  3:[
+    {label:'유동 시작',desc:'양쪽에서 유동 전선 전진'},
+    {label:'전선 접근',desc:'두 전선이 중앙에서 합류 직전'},
+    {label:'기포 포집',desc:'공기가 갇혀 void(기포) 형성'},
+    {label:'고착',desc:'경화 후 내부 잔류 — 리플로우 시 단락 위험'}]
+};
+function defHasSteps(){return !!DEF_STEPS[defIdx];}
+function renderStepDots(active){
+  const steps=DEF_STEPS[defIdx];
+  const w=document.getElementById('dStepDots');w.innerHTML='';
+  steps.forEach((s,i)=>{
+    const sp=document.createElement('span');
+    sp.style.cssText='display:inline-block;padding:4px 10px;margin:2px 4px 2px 0;border-radius:12px;font-size:12px;font-weight:700;border:1px solid '+(i===active?'#ffb020':'#2e3b5c')+';color:'+(i===active?'#111':'#9aa5c0')+';background:'+(i===active?'#ffb020':'#1a2236')+';';
+    sp.textContent=(i+1)+'. '+s.label;
+    w.appendChild(sp);
+  });
+}
+function updDefStepUI(){
+  const has=defHasSteps();
+  document.getElementById('btnDefStep').style.display=has?'':'none';
+  document.getElementById('dStepRow').style.display=has?'':'none';
+  document.getElementById('dStepDesc').style.display=has?'':'none';
+  document.getElementById('dStepDots').style.display=has?'':'none';
+  if(has)renderStepDots(-1);
+}
+document.getElementById('btnDefStep').onclick=()=>{
+  if(defStepT||!defHasSteps())return;
+  if(defAnim){clearInterval(defAnim);defAnim=null;}
+  const steps=DEF_STEPS[defIdx],N=steps.length;
+  let s=0,el=0;
+  const perStep=1.15,moveT=0.8;
+  document.getElementById('dStepLbl').textContent='1 / '+N+' · '+steps[0].label;
+  document.getElementById('dStepDesc').textContent=steps[0].desc;
+  renderStepDots(0);
+  defStepT=setInterval(()=>{
+    el+=0.05;
+    const local=Math.min(1,el/moveT);
+    const e=local<0.5?2*local*local:1-Math.pow(-2*local+2,2)/2;
+    drawDef(defIdx,(s+e)/N);
+    if(el>=perStep){
+      el=0;s++;
+      if(s>=N){clearInterval(defStepT);defStepT=null;drawDef(defIdx,1);return;}
+      document.getElementById('dStepLbl').textContent=(s+1)+' / '+N+' · '+steps[s].label;
+      document.getElementById('dStepDesc').textContent=steps[s].desc;
+      renderStepDots(s);
+    }
+  },50);
+};
+function drawDef(i,prog){
+  const[c,W,H]=ctx2d(document.getElementById('cvDef'),340);
+  c.clearRect(0,0,W,H);
+  const cx=W/2;
+  // 기판
+  c.fillStyle='#1c3a24';c.fillRect(40,H-90,W-80,50);
+  c.fillStyle='#9aa5c0';c.font='12px sans-serif';c.textAlign='left';c.fillText('기판',46,H-58);
+  // 칩
+  const cw=W*0.5, chx=cx-cw/2, chy=H-190;
+  c.fillStyle='#2a3f6e';c.fillRect(chx,chy-50,cw,55);
+  c.fillStyle='#e8ecf4';c.font='12px sans-serif';c.textAlign='center';c.fillText('칩',cx,chy-22);
+  // 솔더볼
+  c.fillStyle='#c0c8dc';
+  for(let k=0;k<5;k++){const x=chx+30+k*(cw-60)/4;c.beginPath();c.arc(x,chy+8,9,0,7);c.fill();}
+  // Ball land 패드
+  c.fillStyle='#7a6a2a';
+  for(let k=0;k<5;k++){const x=chx+30+k*(cw-60)/4;c.fillRect(x-14,H-92,28,6);}
+  c.fillStyle='#9aa5c0';c.font='11px sans-serif';c.textAlign='left';c.fillText('Ball land',46,H-96);
+  const uf='#2ee6a8';
+  if(i===0){ // Ball land 침범
+    const w=prog*(cw*0.7);
+    c.fillStyle='rgba(46,230,168,.6)';c.fillRect(chx+10,chy+5,w,chy+5>0?H-95-(chy+5):0);
+    if(prog>0.6){c.fillStyle='#ff5d6c';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText('⚠️ 랜드 침범!',cx,chy+60);
+      c.strokeStyle='#ff5d6c';c.lineWidth=2;c.strokeRect(chx+cw*0.55,H-100,60,14);}
+  }else if(i===1){ // Overflow
+    const oh=prog*70;
+    c.fillStyle='rgba(46,230,168,.6)';
+    c.fillRect(chx-40*prog,chy-oh,cw+80*prog,oh+5);
+    c.fillRect(chx,chy+5,cw,H-95-(chy+5));
+    if(prog>0.5){c.fillStyle='#ff5d6c';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText('⚠️ 칩 밖으로 넘침!',cx,chy-60);}
+  }else if(i===2){ // Drip
+    c.fillStyle='#2e3b5c';c.beginPath();c.moveTo(cx-20,20);c.lineTo(cx+20,20);c.lineTo(cx+10,60);c.lineTo(cx-10,60);c.closePath();c.fill();
+    c.fillStyle='#9aa5c0';c.font='11px sans-serif';c.textAlign='center';c.fillText('노즐',cx,16);
+    const n=Math.floor(prog*4);
+    for(let d=0;d<=n;d++){const yy=70+d*45+((prog*4-d)*45);
+      if(yy<H-40){c.fillStyle='#2ee6a8';c.beginPath();c.arc(cx+(d%2?6:-6),Math.min(yy,H-50),7,0,7);c.fill();}}
+    c.strokeStyle='#2ee6a8';c.lineWidth=3;
+    c.beginPath();c.moveTo(cx,60);c.lineTo(cx,60+prog*80);c.stroke();
+    c.fillStyle='#ff5d6c';c.font='bold 13px sans-serif';c.textAlign='center';
+    if(prog>0.3)c.fillText('💧 뚝뚝 떨어짐 (stringing)',cx,H-20);
+  }else if(i===3){ // Void
+    c.fillStyle='rgba(46,230,168,.5)';c.fillRect(chx+10,chy+5,cw-20,H-100-(chy+5));
+    const nv=3+Math.floor(prog*4);
+    for(let v=0;v<nv;v++){
+      const vx=chx+40+(v*67)%(cw-80), vy=chy+30+(v*43)%(H-140-(chy+30));
+      const vr=6+(v%3)*3;
+      c.fillStyle='#0b101c';c.beginPath();c.arc(vx,vy,vr,0,7);c.fill();
+      c.strokeStyle='#ff5d6c';c.lineWidth=1.5;c.stroke();
+    }
+    c.fillStyle='#ff5d6c';c.font='bold 13px sans-serif';c.textAlign='center';
+    c.fillText('○ 기포(void) 포집!',cx,chy-60);
+  }else if(i===4){ // White bump crack
+    // vacuum block (너무 높음)
+    const bh=30+prog*40;
+    c.fillStyle='#5c4a1a';c.fillRect(60,H-90-bh,50,bh);
+    c.fillStyle='#5c4a1a';c.fillRect(W-110,H-90-bh,50,bh);
+    c.fillStyle='#ff5d6c';c.font='11px sans-serif';c.textAlign='center';
+    c.fillText('vacuum block',85,H-95-bh);c.fillText('(과다 상승↑)',85,H-82-bh);
+    // rail
+    c.fillStyle='#3a4666';c.fillRect(40,H-100,W-80,10);
+    // 자재 휨 (prog에 따라 휘어짐)
+    c.strokeStyle=prog>0.4?'#ff5d6c':'#2ee6a8';c.lineWidth=4;
+    c.beginPath();c.moveTo(40,H-95);
+    c.quadraticCurveTo(cx,H-95-prog*36,W-40,H-95);c.stroke();
+    c.fillStyle='#9aa5c0';c.font='11px sans-serif';c.textAlign='left';c.fillText('자재(기판) 휨',46,H-110);
+    // 크랙 표시
+    if(prog>0.6){
+      const bx=chx+cw/2;
+      c.strokeStyle='#ffffff';c.lineWidth=3;
+      c.beginPath();c.moveTo(bx-8,chy-2);c.lineTo(bx+4,chy+10);c.lineTo(bx-4,chy+20);c.stroke();
+      c.fillStyle='#fff';c.font='bold 14px sans-serif';c.textAlign='center';
+      c.fillText('⚡ WHITE BUMP CRACK!',cx,chy-70);
+      c.fillStyle='#ff5d6c';c.font='12px sans-serif';
+      c.fillText('범프 응력 집중 → 크랙 (현미경에서 하얗게 보임)',cx,chy-52);
+    }
+  }
+  document.getElementById('dTitle').textContent=DEFS[i].t;
+  document.getElementById('dCause').textContent=DEFS[i].cause;
+  document.getElementById('dFix').textContent=DEFS[i].fix;
+}
+document.querySelectorAll('.defbtn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.defbtn').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');defIdx=+b.dataset.d;
+  if(defAnim)clearInterval(defAnim);defAnim=null;
+  if(defStepT){clearInterval(defStepT);defStepT=null;}
+  updDefStepUI();
+  drawDef(defIdx,1);
+}));
+document.getElementById('btnDefPlay').onclick=()=>{
+  if(defAnim)return;
+  if(defStepT){clearInterval(defStepT);defStepT=null;}
+  let p=0;
+  defAnim=setInterval(()=>{p+=0.05;if(p>=1){p=1;clearInterval(defAnim);defAnim=null;}drawDef(defIdx,p);},80);
+};
+drawDef(0,1);
+updDefStepUI();
+
+/* ---------- TAB5: 퀴즈 ---------- */
+const QUIZ=[
+ {q:'모세관 유동 시간 t = 3μL²/(h·γ·cosθ)에서, 유동거리 L이 2배가 되면 유동 시간은?',o:['2배','4배','8배','변화 없음'],a:1,e:'L은 제곱 비례하므로 2²=4배. 대형 다이가 느린 이유.'},
+ {q:'컨택앵글이 낮을수록 (θ→0°), 유동은 어떻게 되나?',o:['cosθ가 커져 유동이 빨라진다','cosθ가 작아져 유동이 느려진다','유동과 무관하다','점도가 올라간다'],a:0,e:'θ가 작으면 cosθ→1, 분모가 커져 t 감소 = 빠른 유동.'},
+ {q:'부착력과 응집력 중, 언더필이 잘 퍼지려면 어느 쪽이 커야 하나?',o:['응집력','부착력','둘 다 작게','둘 다 크게'],a:1,e:'부착력(액체-고체 인력) > 응집력일 때 표면에 잘 퍼짐.'},
+ {q:'피에조 펌프의 토출 원리로 맞는 것은?',o:['해머로 유체실을 타격','전압 인가 시 피에조 소자 신축 → 실링볼 상하 운동','공압으로 플런저 가압','모터로 오거 회전'],a:1,e:'적층 피에조 세라믹의 전압 신축이 태핏/실링볼을 움직여 비접촉 젯팅.'},
+ {q:'스트로크가 2배가 되면 액적 체적은? (단순화 모델)',o:['2배','4배','1/2배','변화 없음'],a:0,e:'V ≈ 노즐 단면적 × 스트로크이므로 선형 비례.'},
+ {q:'Void(기포)의 주요 원인이 아닌 것은?',o:['기판 수분','플럭스 잔류','U자 디스펜스 패턴','스테이지 온도 70°C 예열'],a:3,e:'70°C 예열은 점도를 낮춰 유동을 돕는 정상 조건. 나머지는 보이드 원인.'},
+ {q:'Fillet 높이 기준으로 맞는 것은?',o:['다이 두께의 30% 이상','다이 두께의 50% 이상','다이 두께의 70% 이상','다이 두께와 무관'],a:2,e:'SST 기준, 필렛 ≥ 다이 두께 70%. 절반 미만이면 코너 크랙.'},
+ {q:'White bump crack의 직접 원인은?',o:['언더필 점도 과다','vacuum block 높이 과다 → 자재 휨 → 범프 응력','노즐 온도 부족','디스펜스 패턴 오류'],a:1,e:'Vacuum 블럭이 과도하게 상승하면 rail 위 자재가 휘어 범프에 응력이 걸려 크랙. 현미경에서 하얗게 보임.'}
+];
+let qScore=0,qDone=new Set();
+function renderQuiz(){
+  const w=document.getElementById('qWrap');w.innerHTML='';
+  QUIZ.forEach((qq,qi)=>{
+    const d=document.createElement('div');d.className='card q';
+    d.innerHTML='<div class="qq">Q'+(qi+1)+'. '+qq.q+'</div>';
+    qq.o.forEach((op,oi)=>{
+      const b=document.createElement('button');b.className='opt';b.textContent=(oi+1)+'. '+op;
+      b.onclick=()=>{
+        if(qDone.has(qi))return;qDone.add(qi);
+        const opts=d.querySelectorAll('.opt');
+        opts[qq.a].classList.add('ok');
+        if(oi!==qq.a)opts[oi].classList.add('ng');else qScore++;
+        document.getElementById('qScore').textContent=qScore+' / '+QUIZ.length;
+        const ex=document.createElement('div');ex.className='exp';ex.style.display='block';
+        ex.textContent='💡 '+qq.e;d.appendChild(ex);
+      };
+      d.appendChild(b);
+    });
+    w.appendChild(d);
+  });
+}
+renderQuiz();
+</script>
+</body>
+</html>
